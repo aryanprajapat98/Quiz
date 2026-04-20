@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QuizCyber — AI Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+
+body{
+  font-family:'Plus Jakarta Sans',sans-serif;
+  background:#080b14;
+  color:#fff;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* ── Animated mesh background ── */
+.bg{
+  position:fixed;inset:0;z-index:0;
+  background:
+    radial-gradient(ellipse 80% 60% at 20% 10%, #1a0533 0%, transparent 60%),
+    radial-gradient(ellipse 60% 50% at 80% 80%, #001d40 0%, transparent 60%),
+    radial-gradient(ellipse 50% 40% at 50% 50%, #0a1628 0%, transparent 70%);
+  background-color:#080b14;
+}
+.bg-orb{
+  position:absolute;border-radius:50%;filter:blur(120px);pointer-events:none;
+  animation:float 12s ease-in-out infinite alternate;
+}
+.orb1{width:500px;height:500px;background:rgba(99,51,220,.18);top:-100px;left:-80px;animation-duration:14s;}
+.orb2{width:400px;height:400px;background:rgba(6,108,255,.14);bottom:-80px;right:-60px;animation-duration:11s;}
+.orb3{width:300px;height:300px;background:rgba(0,210,180,.1);top:40%;left:40%;animation-duration:9s;animation-delay:-4s;}
+@keyframes float{from{transform:translate(0,0) scale(1);}to{transform:translate(40px,30px) scale(1.08);}}
+
+/* grid lines */
+.bg::after{
+  content:'';position:absolute;inset:0;
+  background-image:
+    linear-gradient(rgba(99,102,241,.04) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(99,102,241,.04) 1px,transparent 1px);
+  background-size:60px 60px;
+}
+
+/* ── Layout ── */
+.page{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;}
+
+/* ── Nav ── */
+nav{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:20px 48px;
+  border-bottom:1px solid rgba(255,255,255,.06);
+  backdrop-filter:blur(12px);
+  background:rgba(8,11,20,.4);
+}
+.logo{font-size:20px;font-weight:800;letter-spacing:-0.5px;}
+.logo span{
+  background:linear-gradient(135deg,#a78bfa,#60a5fa,#34d399);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
+}
+.nav-badge{
+  font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;
+  color:rgba(255,255,255,.35);
+  border:1px solid rgba(255,255,255,.1);
+  padding:5px 12px;border-radius:20px;
+}
+
+/* ── Hero section ── */
+.hero{
+  flex:0 0 auto;
+  text-align:center;
+  padding:72px 48px 56px;
+}
+.hero-pill{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(167,139,250,.12);
+  border:1px solid rgba(167,139,250,.3);
+  border-radius:99px;
+  padding:6px 16px 6px 8px;
+  font-size:12px;font-weight:600;
+  color:#c4b5fd;
+  margin-bottom:28px;
+  animation:popIn .6s cubic-bezier(.34,1.56,.64,1) both;
+}
+.hero-pill-dot{
+  width:20px;height:20px;border-radius:50%;
+  background:linear-gradient(135deg,#a78bfa,#60a5fa);
+  display:flex;align-items:center;justify-content:center;
+  font-size:10px;
+}
+@keyframes popIn{from{opacity:0;transform:scale(.7) translateY(10px);}to{opacity:1;transform:scale(1) translateY(0);}}
+
+h1{
+  font-size:clamp(2.4rem,6vw,4.4rem);
+  font-weight:800;
+  line-height:1.05;
+  letter-spacing:-1.5px;
+  margin-bottom:20px;
+  animation:slideUp .7s ease both .1s;
+}
+h1 .grad{
+  background:linear-gradient(135deg,#a78bfa 0%,#60a5fa 50%,#34d399 100%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
+}
+.hero-sub{
+  font-size:16px;font-weight:400;color:rgba(255,255,255,.45);
+  max-width:480px;margin:0 auto 40px;line-height:1.7;
+  animation:slideUp .7s ease both .2s;
+}
+@keyframes slideUp{from{opacity:0;transform:translateY(24px);}to{opacity:1;transform:translateY(0);}}
+
+/* stats row */
+.stats{
+  display:flex;justify-content:center;gap:0;
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:16px;
+  overflow:hidden;
+  max-width:480px;
+  margin:0 auto 64px;
+  background:rgba(255,255,255,.03);
+  backdrop-filter:blur(12px);
+  animation:slideUp .7s ease both .3s;
+}
+.stat{
+  flex:1;padding:18px 16px;text-align:center;
+  border-right:1px solid rgba(255,255,255,.08);
+  transition:background .2s;
+}
+.stat:last-child{border-right:none;}
+.stat:hover{background:rgba(255,255,255,.06);}
+.stat-n{font-size:22px;font-weight:800;background:linear-gradient(135deg,#a78bfa,#60a5fa);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;}
+.stat-l{font-size:11px;color:rgba(255,255,255,.35);font-weight:500;margin-top:2px;letter-spacing:.5px;}
+
+/* ── Main card area ── */
+.card-area{
+  flex:1;
+  padding:0 48px 80px;
+  display:flex;
+  gap:24px;
+  max-width:1100px;
+  margin:0 auto;
+  width:100%;
+  animation:slideUp .7s ease both .4s;
+}
+
+/* ── Glass card ── */
+.glass{
+  background:rgba(255,255,255,.05);
+  backdrop-filter:blur(20px);
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:24px;
+  position:relative;
+  overflow:hidden;
+}
+.glass::before{
+  content:'';
+  position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.2),transparent);
+}
+
+/* ── Input Panel ── */
+.input-panel{
+  width:360px;flex-shrink:0;
+  padding:32px;
+  display:flex;flex-direction:column;gap:28px;
+}
+
+.field-label{
+  font-size:11px;font-weight:700;letter-spacing:2px;
+  text-transform:uppercase;color:rgba(255,255,255,.35);
+  margin-bottom:10px;
+}
+
+.topic-wrap{position:relative;}
+.topic-in{
+  width:100%;
+  background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.12);
+  border-radius:14px;
+  color:#fff;
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:15px;font-weight:500;
+  padding:14px 18px;
+  outline:none;
+  transition:border-color .2s,background .2s,box-shadow .2s;
+}
+.topic-in::placeholder{color:rgba(255,255,255,.2);}
+.topic-in:focus{
+  border-color:rgba(167,139,250,.6);
+  background:rgba(167,139,250,.07);
+  box-shadow:0 0 0 4px rgba(167,139,250,.1);
+}
+
+/* 3D difficulty cards */
+.diff-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+.dcrd{
+  background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:14px;
+  padding:14px 8px;
+  text-align:center;
+  cursor:pointer;
+  transition:transform .2s cubic-bezier(.34,1.2,.64,1),border-color .2s,background .2s,box-shadow .2s;
+  transform-style:preserve-3d;
+}
+.dcrd:hover{
+  transform:translateY(-4px) scale(1.04);
+  border-color:rgba(255,255,255,.25);
+  background:rgba(255,255,255,.1);
+  box-shadow:0 12px 32px rgba(0,0,0,.4),0 1px 0 rgba(255,255,255,.15) inset;
+}
+.dcrd.on{
+  border-color:rgba(167,139,250,.7);
+  background:rgba(167,139,250,.15);
+  box-shadow:0 8px 24px rgba(167,139,250,.25),0 0 0 1px rgba(167,139,250,.4);
+  transform:translateY(-3px);
+}
+.dcrd-icon{font-size:20px;margin-bottom:6px;display:block;}
+.dcrd-name{font-size:12px;font-weight:700;letter-spacing:.5px;color:rgba(255,255,255,.7);}
+.dcrd.on .dcrd-name{color:#c4b5fd;}
+
+/* Generate button */
+.btn-gen{
+  width:100%;
+  background:linear-gradient(135deg,#7c3aed,#2563eb);
+  border:none;
+  border-radius:14px;
+  color:#fff;
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:15px;font-weight:700;
+  padding:16px;
+  cursor:pointer;
+  position:relative;overflow:hidden;
+  transition:transform .2s cubic-bezier(.34,1.2,.64,1),box-shadow .2s,opacity .2s;
+  box-shadow:0 4px 24px rgba(124,58,237,.4);
+}
+.btn-gen::before{
+  content:'';
+  position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,.15),transparent);
+  border-radius:inherit;
+}
+.btn-gen::after{
+  content:'';
+  position:absolute;top:0;left:-100%;width:60%;height:100%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.15),transparent);
+  transition:left .5s;
+}
+.btn-gen:hover{transform:translateY(-3px) scale(1.02);box-shadow:0 8px 32px rgba(124,58,237,.6);}
+.btn-gen:hover::after{left:140%;}
+.btn-gen:active{transform:scale(.98);}
+.btn-gen:disabled{opacity:.4;cursor:not-allowed;transform:none;}
+
+.status-row{
+  display:flex;align-items:center;gap:8px;
+  font-size:12px;color:rgba(255,255,255,.3);font-weight:500;
+}
+.sdot{
+  width:7px;height:7px;border-radius:50%;
+  background:#34d399;
+  box-shadow:0 0 6px #34d399;
+  flex-shrink:0;
+  animation:pulse 2s ease-in-out infinite;
+}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.4;transform:scale(.8);}}
+
+/* ── Quiz Panel ── */
+.quiz-panel{flex:1;padding:32px;min-height:460px;display:flex;flex-direction:column;overflow-y:auto;max-height:80vh;}
+
+.empty-state{
+  flex:1;display:flex;flex-direction:column;
+  justify-content:center;align-items:center;gap:12px;
+  opacity:.2;
+}
+.empty-icon{
+  width:64px;height:64px;border-radius:20px;
+  border:2px dashed rgba(255,255,255,.3);
+  display:flex;align-items:center;justify-content:center;
+  font-size:28px;margin-bottom:8px;
+  animation:rotateSlow 8s linear infinite;
+}
+@keyframes rotateSlow{to{transform:rotate(360deg);}}
+.empty-lines{display:flex;flex-direction:column;gap:10px;width:80%;}
+.eline{height:2px;background:rgba(255,255,255,.3);border-radius:2px;}
+.eline:nth-child(1){width:90%;animation:shimmer 2.5s ease-in-out infinite;}
+.eline:nth-child(2){width:65%;animation:shimmer 2.5s ease-in-out infinite .3s;}
+.eline:nth-child(3){width:80%;animation:shimmer 2.5s ease-in-out infinite .6s;}
+@keyframes shimmer{0%,100%{opacity:.3;}50%{opacity:.8;}}
+
+/* Loader */
+.ldr{
+  display:none;flex:1;flex-direction:column;
+  justify-content:center;align-items:center;gap:24px;
+}
+.ldr-ring{
+  width:56px;height:56px;
+  border:3px solid rgba(167,139,250,.15);
+  border-top-color:#a78bfa;
+  border-radius:50%;
+  animation:spin .9s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+.ldr-text{font-size:13px;color:rgba(255,255,255,.4);font-weight:500;letter-spacing:1px;}
+
+/* Error */
+.errbox{
+  display:none;
+  background:rgba(239,68,68,.1);
+  border:1px solid rgba(239,68,68,.3);
+  border-radius:12px;
+  padding:12px 16px;
+  font-size:13px;color:#fca5a5;
+  margin-bottom:16px;
+}
+
+/* ── Question cards ── */
+.qwrap{display:none;flex-direction:column;gap:16px;}
+
+.qcard{
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.09);
+  border-radius:18px;
+  padding:22px;
+  animation:cardIn .4s cubic-bezier(.34,1.1,.64,1) backwards;
+  transform-style:preserve-3d;
+  transition:box-shadow .3s;
+}
+.qcard:hover{box-shadow:0 8px 32px rgba(0,0,0,.4);}
+@keyframes cardIn{from{opacity:0;transform:translateY(20px) rotateX(8deg);}to{opacity:1;transform:translateY(0) rotateX(0);}}
+
+.qmeta{
+  font-size:11px;font-weight:700;letter-spacing:2px;
+  text-transform:uppercase;color:rgba(167,139,250,.7);
+  margin-bottom:10px;
+}
+.qtxt{font-size:15px;font-weight:600;line-height:1.5;margin-bottom:18px;color:rgba(255,255,255,.9);}
+
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.opt{
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.09);
+  border-radius:12px;
+  color:rgba(255,255,255,.65);
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:13px;font-weight:500;
+  padding:11px 14px;
+  text-align:left;cursor:pointer;
+  display:flex;align-items:center;gap:10px;
+  transition:transform .15s cubic-bezier(.34,1.2,.64,1),border-color .15s,background .15s,box-shadow .15s;
+}
+.opt:hover:not(.locked){
+  transform:translateY(-2px) scale(1.02);
+  border-color:rgba(167,139,250,.5);
+  background:rgba(167,139,250,.1);
+  color:#fff;
+  box-shadow:0 6px 20px rgba(0,0,0,.3);
+}
+.opt.correct{
+  border-color:rgba(52,211,153,.6);
+  background:rgba(52,211,153,.12);
+  color:#6ee7b7;
+  box-shadow:0 0 20px rgba(52,211,153,.15);
+}
+.opt.wrong{
+  border-color:rgba(239,68,68,.5);
+  background:rgba(239,68,68,.1);
+  color:#fca5a5;
+}
+.opt.locked{cursor:default;transform:none!important;}
+.okey{
+  width:24px;height:24px;border-radius:8px;
+  background:rgba(255,255,255,.08);
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;flex-shrink:0;
+  color:rgba(255,255,255,.4);
+}
+.opt.correct .okey{background:rgba(52,211,153,.2);color:#34d399;}
+.opt.wrong .okey{background:rgba(239,68,68,.2);color:#ef4444;}
+
+/* Score card */
+.score-card{
+  display:none;
+  background:linear-gradient(135deg,rgba(124,58,237,.2),rgba(37,99,235,.15));
+  border:1px solid rgba(167,139,250,.3);
+  border-radius:18px;
+  padding:24px;
+  align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:16px;
+}
+.score-card.visible{display:flex;animation:cardIn .5s cubic-bezier(.34,1.1,.64,1) both;}
+.score-big{
+  font-size:3rem;font-weight:800;
+  background:linear-gradient(135deg,#a78bfa,#60a5fa);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
+  line-height:1;
+}
+.score-lbl{font-size:12px;color:rgba(255,255,255,.4);font-weight:500;margin-top:4px;letter-spacing:1px;}
+.btn-re{
+  background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.15);
+  border-radius:12px;
+  color:rgba(255,255,255,.7);
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:13px;font-weight:600;
+  padding:10px 20px;cursor:pointer;
+  transition:all .2s;
+}
+.btn-re:hover{background:rgba(255,255,255,.15);color:#fff;}
+
+/* ── Responsive ── */
+@media(max-width:780px){
+  nav{padding:16px 24px;}
+  .hero{padding:48px 24px 40px;}
+  .card-area{flex-direction:column;padding:0 24px 60px;}
+  .input-panel{width:100%;}
+  .opts{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- Background -->
+<div class="bg">
+  <div class="bg-orb orb1"></div>
+  <div class="bg-orb orb2"></div>
+  <div class="bg-orb orb3"></div>
+</div>
+
+<div class="page">
+
+  <!-- Nav -->
+  <nav>
+    <div class="logo">Quiz<span>Cyber</span></div>
+    <div class="nav-badge">AI Powered</div>
+  </nav>
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-pill">
+      <div class="hero-pill-dot">✦</div>
+      Gemini Neural Engine
+    </div>
+    <h1>Challenge Your<br><span class="grad">Intelligence</span></h1>
+    <p class="hero-sub">Generate 3 expert-crafted questions on any topic in seconds. AI-powered quiz experience.</p>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-n">3</div>
+        <div class="stat-l">Questions</div>
+      </div>
+      <div class="stat">
+        <div class="stat-n">∞</div>
+        <div class="stat-l">Topics</div>
+      </div>
+      <div class="stat">
+        <div class="stat-n">3×</div>
+        <div class="stat-l">Difficulty</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card Area -->
+  <div class="card-area">
+
+    <!-- Input Panel -->
+    <div class="glass input-panel">
+      <div>
+        <div class="field-label">Topic</div>
+        <div class="topic-wrap">
+          <input class="topic-in" id="topic" placeholder="e.g. Black Holes, Python, WW2…" autocomplete="off">
+        </div>
+      </div>
+
+      <div>
+        <div class="field-label">Difficulty</div>
+        <div class="diff-grid">
+          <div class="dcrd on" data-val="easy">
+            <span class="dcrd-icon">🌱</span>
+            <span class="dcrd-name">Easy</span>
+          </div>
+          <div class="dcrd" data-val="medium">
+            <span class="dcrd-icon">⚡</span>
+            <span class="dcrd-name">Medium</span>
+          </div>
+          <div class="dcrd" data-val="hard">
+            <span class="dcrd-icon">🔥</span>
+            <span class="dcrd-name">Hard</span>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <button class="btn-gen" id="genbtn" onclick="go()">
+          Generate Quiz →
+        </button>
+        <div class="status-row" style="margin-top:12px;">
+          <span class="sdot"></span>
+          <span id="stxt">Ready — enter a topic to begin</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quiz Panel -->
+    <div class="glass quiz-panel">
+
+      <!-- Empty -->
+      <div class="empty-state" id="empty">
+        <div class="empty-icon">✦</div>
+        <div class="empty-lines">
+          <div class="eline"></div>
+          <div class="eline"></div>
+          <div class="eline"></div>
+        </div>
+      </div>
+
+      <!-- Loader -->
+      <div class="ldr" id="ldr">
+        <div class="ldr-ring"></div>
+        <div class="ldr-text">Generating with AI…</div>
+      </div>
+
+      <!-- Error -->
+      <div class="errbox" id="errbox"></div>
+
+      <!-- Questions -->
+      <div class="qwrap" id="qwrap"></div>
+
+    </div>
+  </div>
+
+</div>
+
+<script>
+let diff='easy', score=0, ans=0, totalQ=3;
+const KEYS=['A','B','C','D'];
+
+// Difficulty
+document.querySelectorAll('.dcrd').forEach(c=>{
+  c.addEventListener('click',()=>{
+    document.querySelectorAll('.dcrd').forEach(x=>x.classList.remove('on'));
+    c.classList.add('on'); diff=c.dataset.val;
+  });
+});
+
+document.getElementById('topic').addEventListener('keydown',e=>{ if(e.key==='Enter') go(); });
+
+function st(m){ document.getElementById('stxt').textContent=m; }
+
+function view(s){
+  document.getElementById('empty').style.display = s==='empty'?'flex':'none';
+  document.getElementById('ldr').style.display   = s==='load'?'flex':'none';
+  document.getElementById('qwrap').style.display = s==='quiz'?'flex':'none';
+  if(s!=='quiz') document.getElementById('errbox').style.display='none';
+}
+
+async function go(){
+  const topic=document.getElementById('topic').value.trim();
+  if(!topic){ st('⚠ Please enter a topic first'); return; }
+  score=0; ans=0;
+  document.getElementById('errbox').style.display='none';
+  document.getElementById('qwrap').innerHTML='';
+  document.getElementById('genbtn').disabled=true;
+  view('load'); st('AI is thinking…');
+
+  try{
+    const r=await fetch('/generate-quiz',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({topic,difficulty:diff})
+    });
+    const d=await r.json();
+    document.getElementById('genbtn').disabled=false;
+
+    if(!r.ok||d.error){
+      showErr(d.error||'Something went wrong.'); st('Error — try again'); view('empty'); return;
+    }
+    render(d); st(`Quiz ready — ${d.length} questions on "${topic}"`);
+  }catch(e){
+    document.getElementById('genbtn').disabled=false;
+    showErr('Network error. Check your connection.');
+    st('Connection failed'); view('empty');
+  }
+}
+
+function showErr(m){ const b=document.getElementById('errbox'); b.textContent=m; b.style.display='block'; }
+
+function render(qs){
+  const w=document.getElementById('qwrap'); w.innerHTML='';
+
+  totalQ=qs.length;
+  qs.forEach((q,qi)=>{
+    const c=document.createElement('div'); c.className='qcard';
+    c.style.animationDelay=(qi*.1)+'s';
+    c.innerHTML=`
+      <div class="qmeta">Question ${qi+1} of ${qs.length}</div>
+      <div class="qtxt">${q.question}</div>
+      <div class="opts" id="g${qi}">
+        ${q.options.map((o,oi)=>`
+          <button class="opt" onclick="pick(this,${oi},${q.correct},'g${qi}')">
+            <span class="okey">${KEYS[oi]}</span>${o}
+          </button>`).join('')}
+      </div>`;
+    w.appendChild(c);
+  });
+
+  // Score card
+  const sc=document.createElement('div'); sc.className='score-card'; sc.id='sf';
+  sc.innerHTML=`
+    <div>
+      <div class="score-big" id="snum">—</div>
+      <div class="score-lbl">Final Score</div>
+    </div>
+    <button class="btn-re" onclick="reset()">↺ Try Again</button>`;
+  w.appendChild(sc);
+  view('quiz');
+}
+
+function pick(btn,chosen,correct,gid){
+  document.getElementById(gid).querySelectorAll('.opt').forEach((b,i)=>{
+    b.classList.add('locked');
+    if(i===correct) b.classList.add('correct');
+    else if(b===btn&&chosen!==correct) b.classList.add('wrong');
+  });
+  if(chosen===correct) score++;
+  ans++;
+  if(ans>=totalQ) setTimeout(()=>{
+    document.getElementById('snum').textContent=score+'/'+totalQ;
+    document.getElementById('sf').classList.add('visible');
+    document.getElementById('sf').scrollIntoView({behavior:'smooth',block:'nearest'});
+  }, 400);
+}
+
+function reset(){
+  view('empty'); document.getElementById('qwrap').innerHTML='';
+  score=0; ans=0; st('Ready — enter a topic to begin');
+}
+</script>
+</body>
+</html>
